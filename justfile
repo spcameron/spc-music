@@ -66,17 +66,17 @@ build-css:
 build-site:
     @scripts/build-site
 
-# builds command binary, builds the site pages
+# builds command binary, CSS, and static site output
 [group('build')]
 build-all:
     @scripts/build-cli
     @scripts/build-css
-    @scripts/build-site
+    @scripts/build-site --compiled
 
-# build site output and serve locally
+# build all artifacts and serve locally
 [group('preview')]
-serve *args="":
-    @scripts/serve --build -- {{args}}
+serve *args="": build-all
+    @scripts/serve -- {{args}}
 
 # start live development server (auto-rebuild on change)
 [group('preview')]

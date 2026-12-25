@@ -9,12 +9,12 @@ root = "."
 tmp_dir = "tmp"
 
 [build]
-cmd = "scripts/build-cli && scripts/build-css && scripts/build-site"
+cmd = "just build-all"
 entrypoint = ["./tmp/bin/spc-music", "serve"]
 
 include_ext = [
   "go",
-  "html", "tpl", "tmpl",
+  "html", "tpl", "tmpl", "templ",
   "css", "scss",
   "js", "ts",
   "md",
@@ -22,7 +22,9 @@ include_ext = [
 ]
 
 exclude_dir = ["tmp", ".git", "vendor", "node_modules", "build"]
-exclude_regex = ["_test\\.go"]
+exclude_file = ["static/css/styles.css"]
+exclude_regex = ["_test\\.go$", "_templ\\.go$"]
+
 exclude_unchanged = true
 delay = 100
 stop_on_error = true

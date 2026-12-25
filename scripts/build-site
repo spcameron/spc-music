@@ -15,12 +15,17 @@ derive_binary_paths
 usage() {
   cat >&2 <<EOF
 Usage:
-  scripts/build-site [--] [site build args...]
+  scripts/build-site [--compiled] [--] [site build args...]
 
 Builds the static site output directory:
   out: $ROOT_DIR/build/public
 
+Options:
+  --compiled    Use the existing CLI binary instead of go run.
+
 Notes:
+  - By default, templ code is regenerated before building.
+  - With --compiled, the caller is responsible for building the CLI first.
   - Build behavior such as --clean/--no-clean is handled by the site build command.
   - Pass extra args after '--' to forward to 'site build'.
 EOF
@@ -34,8 +39,12 @@ main() {
     ;;
   esac
 
-  need_cmd go
-  need_cmd templ
+  local use_compiled=0
+
+  if [[ "${1:-}" == "--compiled" ]]; then
+    use_compiled=1
+    shift
+  fi
 
   if [[ "${1:-}" == "--" ]]; then
     shift
@@ -49,24 +58,31 @@ main() {
   require_dir "$ROOT_DIR/templates" "Refusing: templates dir not found"
   require_dir "$ROOT_DIR/static" "Refusing: static dir not found"
 
-  info "Running templ generate..."
-  templ generate
+  cd "$ROOT_DIR"
 
-  if [[ -n "${BIN_PATH:-}" && -x "$BIN_PATH" ]]; then
+  local -a build_cmd
+
+  if [[ $use_compiled -eq 1 ]]; then
+    [[ -x "$BIN_PATH" ]] || die "Refusing: compiled CLI not found. Run build-cli first."
+
     info "Building site with compiled tool: $BIN_PATH"
-    "$BIN_PATH" build \
-      --out "$out_dir" \
-      --static "$ROOT_DIR/static" \
-      --assets "assets" \
-      "$@"
+    build_cmd=("$BIN_PATH")
   else
+    need_cmd go
+    need_cmd templ
+
+    info "Running templ generate..."
+    templ generate
+
     info "Building site with go run..."
-    go run "$CMD_DIR" build \
-      --out "$out_dir" \
-      --static "$ROOT_DIR/static" \
-      --assets "assets" \
-      "$@"
+    build_cmd=(go run "$CMD_DIR")
   fi
+
+  "${build_cmd[@]}" build \
+    --out "$out_dir" \
+    --static "$ROOT_DIR/static" \
+    --assets "assets" \
+    "$@"
 
   printf '%s\n' "$cname_domain" >"$out_dir/CNAME"
 

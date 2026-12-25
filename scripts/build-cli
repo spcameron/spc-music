@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 #
-# scripts/build
+# scripts/build-cli
 
 set -euo pipefail
 
@@ -15,7 +15,7 @@ derive_binary_paths
 usage() {
   cat >&2 <<EOF
 Usage:
-  scripts/build [target]
+  scripts/build-cli [target]
 
 Targets:
   native         native build (default)
@@ -36,7 +36,10 @@ main() {
   esac
 
   need_cmd go
+  need_cmd templ
+
   require_dir "$CMD_DIR" "Refusing: cmd directory not found: $CMD_DIR"
+  require_dir "$ROOT_DIR/templates" "Refusing: templates dir not found"
 
   local target="${1:-native}"
 
@@ -57,6 +60,12 @@ main() {
     die "Unknown target: $target"
     ;;
   esac
+
+  info "Running templ generate..."
+  (
+    cd "$ROOT_DIR"
+    templ generate
+  )
 
   mkdir -p "$out_dir"
 
